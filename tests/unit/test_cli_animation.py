@@ -1,0 +1,56 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+from PIL import Image
+from typer.testing import CliRunner
+
+from dmd.cli.animation.app import app
+
+runner = CliRunner()
+
+
+def test_animation_help_lists_core_commands() -> None:
+    result = runner.invoke(app, ["--help"])
+    assert result.exit_code == 0
+    assert "resize" in result.stdout
+    assert "inspect" in result.stdout
+    assert "gif" in result.stdout
+    assert "playlist" in result.stdout
+
+
+def test_resize_command_writes_output(tmp_path: Path) -> None:
+    src = tmp_path / "src.png"
+    dst = tmp_path / "out.png"
+    Image.new("RGBA", (64, 48), (255, 0, 0, 255)).save(src)
+
+    result = runner.invoke(app, ["resize", str(src), "--out", str(dst)])
+
+    assert result.exit_code == 0
+    assert dst.exists()
+    assert Image.open(dst).size == (32, 32)
+
+
+def test_gif_build_command_writes_output(tmp_path: Path) -> None:
+    frame1 = tmp_path / "a.png"
+    frame2 = tmp_path / "b.png"
+    out = tmp_path / "anim.gif"
+    Image.new("RGBA", (32, 32), (255, 0, 0, 255)).save(frame1)
+    Image.new("RGBA", (32, 32), (0, 255, 0, 255)).save(frame2)
+
+    result = runner.invoke(
+        app,
+        ["gif", "build", str(frame1), str(frame2), "--out", str(out), "--fps", "10"],
+    )
+
+    assert result.exit_code == 0
+    assert out.exists()
+    assert out.read_bytes()[:6] == b"GIF89a"
+
+
+def test_gif_build_help_has_no_color_correction_flags() -> None:
+    result = runner.invoke(app, ["gif", "build", "--help"])
+
+    assert result.exit_code == 0
+    assert "--correction" not in result.stdout
+    assert "--no-correction" not in result.stdout

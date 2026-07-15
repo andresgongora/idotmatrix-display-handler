@@ -1,0 +1,65 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+build/
+dist/
+*.egg-info/
+.eggs/
+*.egg
+
+# Python tmp files & caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+.tox/
+.coverage
+.coverage.*
+htmlcov/
+.hypothesis/
+.nox/
+
+# Logs
+*.log
+
+# OS artifacts
+.DS_Store
+Thumbs.db
+
+# === SPIKES FOLDER ===
+# All experimental, research, and temporary artifacts live here.
+# Never commit spikes/ contents to git.
+spikes/
+
+# === ASSETS: media files ===
+# Only generic test/calibration images are committed.
+# Do not commit GIFs, sprites, or any third-party artwork.
+assets/*.gif
+assets/*.png
+assets/*.webp
+assets/*.pixil
+assets/*.xcf
+assets/**/*.gif
+assets/**/*.png
+assets/**/*.webp
+assets/**/*.xcf
+assets/**/*.pixil
+assets/**/*.sh
+
+# Exceptions: generic calibration test patterns (no IP)
+!assets/calibration/ramp.png
+!assets/calibration/validate.png
+
+# Local device config (personal MAC, etc.) — never commit
+local.env
+
+# Phone / BT logs
+*.cfa
+*.btsnoop
+hci_snoop*
+btsnoop_hci*
+bugreport*
