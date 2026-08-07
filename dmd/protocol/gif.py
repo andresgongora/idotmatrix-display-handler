@@ -317,7 +317,13 @@ def make_playlist_gif(
 
     Returns:
         Raw GIF bytes ready to pass to ``Display.show_gif_bytes()`` or ``build_gif_chunks()``.
+
+    Raises:
+        ValueError: If clips is empty.
     """
+    if not clips:
+        raise ValueError("Cannot build playlist from empty clip list")
+
     from dmd.protocol.pipeline import (
         load_frames,
         resize,

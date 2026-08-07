@@ -153,7 +153,7 @@ def memory_save_command(
 
 
 @memory_app.command("show", help="Switch device display mode. Use 3 for GIF rotation mode.")
-def memory_show_command(mac: MacOption, slot: Annotated[int, typer.Argument(min=1, max=100)]) -> None:
+def memory_show_command(mac: MacOption, slot: Annotated[int, typer.Argument(min=1, max=9)]) -> None:
     run_async(memory.show(mac, slot))
     success(f"Showing slot {slot}.")
 

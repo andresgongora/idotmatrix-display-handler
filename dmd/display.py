@@ -199,10 +199,12 @@ class Display:
         Args:
             source: File path or PIL Image.
         """
+        img: Image.Image
         if isinstance(source, Image.Image):
             img = source
         else:
-            img = Image.open(source)
+            with Image.open(source) as opened:
+                img = opened.copy()
 
         img = self.correction.apply(img)
 

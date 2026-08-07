@@ -138,11 +138,20 @@ def show_clock(
         show_date: Show date below time.
         hour24: 24-hour format (False = 12-hour AM/PM).
         r, g, b: Clock colour (0–255 each).
+
+    Raises:
+        ValueError: If style or colour values out of range.
     """
     if not 0 <= style <= 7:
         raise ValueError(f"Clock style must be 0–7, got {style}")
+    if not 0 <= r <= 255:
+        raise ValueError(f"r must be 0–255, got {r}")
+    if not 0 <= g <= 255:
+        raise ValueError(f"g must be 0–255, got {g}")
+    if not 0 <= b <= 255:
+        raise ValueError(f"b must be 0–255, got {b}")
     flags = style | (0x80 if show_date else 0) | (0x40 if hour24 else 0)
-    return packet(0x0106, bytes([flags, r & 0xFF, g & 0xFF, b & 0xFF]))
+    return packet(0x0106, bytes([flags, r, g, b]))
 
 
 # ---------------------------------------------------------------------------
@@ -154,8 +163,17 @@ def show_fullscreen_color(r: int, g: int, b: int) -> bytes:
 
     Args:
         r, g, b: RGB colour (0–255 each).
+
+    Raises:
+        ValueError: If colour values out of range.
     """
-    return packet(0x0202, bytes([r & 0xFF, g & 0xFF, b & 0xFF]))
+    if not 0 <= r <= 255:
+        raise ValueError(f"r must be 0–255, got {r}")
+    if not 0 <= g <= 255:
+        raise ValueError(f"g must be 0–255, got {g}")
+    if not 0 <= b <= 255:
+        raise ValueError(f"b must be 0–255, got {b}")
+    return packet(0x0202, bytes([r, g, b]))
 
 
 # ---------------------------------------------------------------------------
@@ -169,12 +187,37 @@ def set_pixel(x: int, y: int, r: int, g: int, b: int, a: int = 0xFF) -> bytes:
         x, y: Coordinates (0–31 for 32×32 display).
         r, g, b: RGB colour (0–255 each).
         a: Alpha (default 0xFF).
+
+    Raises:
+        ValueError: If coordinates or colour values out of range.
     """
+    if not 0 <= x <= 31:
+        raise ValueError(f"x must be 0–31, got {x}")
+    if not 0 <= y <= 31:
+        raise ValueError(f"y must be 0–31, got {y}")
+    if not 0 <= r <= 255:
+        raise ValueError(f"r must be 0–255, got {r}")
+    if not 0 <= g <= 255:
+        raise ValueError(f"g must be 0–255, got {g}")
+    if not 0 <= b <= 255:
+        raise ValueError(f"b must be 0–255, got {b}")
+    if not 0 <= a <= 255:
+        raise ValueError(f"a must be 0–255, got {a}")
     return packet(0x0105, bytes([r, g, b, a, x, y]))
 
 
 def clear_canvas(r: int = 0, g: int = 0, b: int = 0) -> bytes:
-    """Fill canvas with solid colour."""
+    """Fill canvas with solid colour.
+
+    Raises:
+        ValueError: If colour values out of range.
+    """
+    if not 0 <= r <= 255:
+        raise ValueError(f"r must be 0–255, got {r}")
+    if not 0 <= g <= 255:
+        raise ValueError(f"g must be 0–255, got {g}")
+    if not 0 <= b <= 255:
+        raise ValueError(f"b must be 0–255, got {b}")
     return packet(0x0106, bytes([r, g, b]))
 
 

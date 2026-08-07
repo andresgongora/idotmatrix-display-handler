@@ -137,13 +137,11 @@ class ColorCorrection:
     def apply(self, img: Image.Image) -> Image.Image:
         """Apply color correction to a PIL Image, return corrected RGBA image."""
         rgba = img.convert("RGBA")
-        pixels = rgba.load()
-        rl, gl, bl = self._r_lut, self._g_lut, self._b_lut
-        for y in range(rgba.height):
-            for x in range(rgba.width):
-                r, g, b, a = pixels[x, y]   # type: ignore[index]
-                pixels[x, y] = (rl[r], gl[g], bl[b], a)  # type: ignore[index]
-        return rgba
+        r, g, b, a = rgba.split()
+        r = r.point(self._r_lut)
+        g = g.point(self._g_lut)
+        b = b.point(self._b_lut)
+        return Image.merge("RGBA", (r, g, b, a))
 
     # ── Presets ────────────────────────────────────────────────────────────
 

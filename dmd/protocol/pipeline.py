@@ -95,7 +95,8 @@ class Stage(Generic[T, U]):
 
 def load_image(path: str | Path) -> FrameSeq:
     """Load any PIL-readable still image as a single-frame FrameSeq."""
-    img = Image.open(path).convert("RGBA")
+    with Image.open(path) as src:
+        img = src.convert("RGBA").copy()
     return [(img, 0)]
 
 
@@ -106,11 +107,14 @@ def load_frames(path: "str | Path | io.IOBase") -> FrameSeq:
     Falls back to a single frame for still images.
     """
     src = Image.open(path)
-    frames: FrameSeq = []
-    for frame in ImageSequence.Iterator(src):
-        dur = frame.info.get("duration", 100)
-        frames.append((frame.convert("RGBA"), int(dur) if dur else 100))
-    return frames if frames else [(src.convert("RGBA"), 0)]
+    try:
+        frames: FrameSeq = []
+        for frame in ImageSequence.Iterator(src):
+            dur = frame.info.get("duration", 100)
+            frames.append((frame.convert("RGBA").copy(), int(dur) if dur else 100))
+        return frames if frames else [(src.convert("RGBA").copy(), 0)]
+    finally:
+        src.close()
 
 
 def resize(
@@ -189,7 +193,12 @@ def encode_gif(
 
     Returns:
         Raw GIF file bytes.
+
+    Raises:
+        ValueError: If frames is empty.
     """
+    if not frames:
+        raise ValueError("Cannot encode empty frame sequence as GIF")
     images = [img for img, _ in frames]
     durations = [dur or 100 for _, dur in frames]
     buf = io.BytesIO()

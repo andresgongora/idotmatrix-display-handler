@@ -119,15 +119,22 @@ class BLEDisplay:
     async def connect(self, retries: int = RECONNECT_RETRIES) -> None:
         """Connect with retry. Handles BlueZ cache and scan fallback."""
         for attempt in range(1, retries + 1):
+            client: BleakClient | None = None
             try:
                 logger.info("Connecting to %s (attempt %d/%d)", self.mac, attempt, retries)
                 dev = await _make_ble_device(self.mac)
-                self._client = BleakClient(dev, timeout=CONNECT_TIMEOUT)
-                await self._client.connect()
-                await self._client.start_notify(NOTIFY_UUID, self._on_notify)
+                client = BleakClient(dev, timeout=CONNECT_TIMEOUT)
+                await client.connect()  # type: ignore[union-attr]
+                await client.start_notify(NOTIFY_UUID, self._on_notify)  # type: ignore[union-attr]
+                self._client = client
                 logger.info("Connected to %s", self.mac)
                 return
             except (BleakError, asyncio.TimeoutError) as exc:
+                if client is not None:
+                    try:
+                        await client.disconnect()
+                    except Exception:  # noqa: BLE001
+                        pass
                 logger.warning("Connect attempt %d failed: %s", attempt, exc)
                 if attempt == retries:
                     raise
