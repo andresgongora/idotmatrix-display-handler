@@ -49,6 +49,7 @@ assets/**/*.webp
 assets/**/*.xcf
 assets/**/*.pixil
 assets/**/*.sh
+assets/*
 
 # Exceptions: generic calibration test patterns (no IP)
 !assets/calibration/ramp.png
@@ -63,3 +64,6 @@ local.env
 hci_snoop*
 btsnoop_hci*
 bugreport*
+
+# Agent knowledge
+.agent/
