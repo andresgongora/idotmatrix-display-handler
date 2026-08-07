@@ -140,6 +140,18 @@ class TestFullscreenColor:
         assert pkt[5] == 20
         assert pkt[6] == 30
 
+    def test_invalid_r_raises(self) -> None:
+        with pytest.raises(ValueError):
+            show_fullscreen_color(-1, 0, 0)
+
+    def test_invalid_g_raises(self) -> None:
+        with pytest.raises(ValueError):
+            show_fullscreen_color(0, 256, 0)
+
+    def test_invalid_b_raises(self) -> None:
+        with pytest.raises(ValueError):
+            show_fullscreen_color(0, 0, -1)
+
 
 class TestModeCommands:
     def test_enter_image_mode_opcode(self) -> None:
@@ -160,6 +172,34 @@ class TestSetPixel:
     def test_custom_alpha(self) -> None:
         pkt = set_pixel(0, 0, 100, 100, 100, a=200)
         assert pkt[7] == 200
+
+    def test_invalid_x_raises(self) -> None:
+        with pytest.raises(ValueError):
+            set_pixel(-1, 0, 0, 0, 0)
+        with pytest.raises(ValueError):
+            set_pixel(32, 0, 0, 0, 0)
+
+    def test_invalid_y_raises(self) -> None:
+        with pytest.raises(ValueError):
+            set_pixel(0, -1, 0, 0, 0)
+        with pytest.raises(ValueError):
+            set_pixel(0, 32, 0, 0, 0)
+
+    def test_invalid_r_raises(self) -> None:
+        with pytest.raises(ValueError):
+            set_pixel(0, 0, -1, 0, 0)
+
+    def test_invalid_g_raises(self) -> None:
+        with pytest.raises(ValueError):
+            set_pixel(0, 0, 0, 256, 0)
+
+    def test_invalid_b_raises(self) -> None:
+        with pytest.raises(ValueError):
+            set_pixel(0, 0, 0, 0, 256)
+
+    def test_invalid_a_raises(self) -> None:
+        with pytest.raises(ValueError):
+            set_pixel(0, 0, 0, 0, 0, a=-1)
 
 
 class TestSlotCommands:
@@ -197,3 +237,128 @@ class TestSlotCommands:
         pkt = program_mode([1, 2, 3])
         for slot in [1, 2, 3]:
             assert slot in pkt[4:]
+
+    def test_program_mode_empty_raises(self) -> None:
+        with pytest.raises(ValueError):
+            program_mode([])
+
+    def test_program_mode_invalid_slot_raises(self) -> None:
+        with pytest.raises(ValueError):
+            program_mode([0])
+        with pytest.raises(ValueError):
+            program_mode([256])
+
+    def test_select_screen_invalid_slot_raises(self) -> None:
+        with pytest.raises(ValueError):
+            select_screen(0)
+        with pytest.raises(ValueError):
+            select_screen(10)
+
+    def test_erase_data_invalid_slot_raises(self) -> None:
+        with pytest.raises(ValueError):
+            erase_data([0])
+        with pytest.raises(ValueError):
+            erase_data([256])
+
+    def test_erase_data_count_field(self) -> None:
+        pkt = erase_data([1, 2, 3])
+        count = struct.unpack_from("<H", pkt, 4)[0]
+        assert count == 3
+
+    def test_erase_data_slot_bytes(self) -> None:
+        pkt = erase_data([5, 10, 15])
+        assert pkt[6] == 5
+        assert pkt[7] == 10
+        assert pkt[8] == 15
+
+
+class TestClearCanvas:
+    def test_opcode(self) -> None:
+        pkt = clear_canvas()
+        assert struct.unpack_from("<H", pkt, 2)[0] == 0x0106
+
+    def test_default_black(self) -> None:
+        pkt = clear_canvas()
+        assert pkt[4] == 0 and pkt[5] == 0 and pkt[6] == 0
+
+    def test_custom_color(self) -> None:
+        pkt = clear_canvas(100, 200, 50)
+        assert pkt[4] == 100
+        assert pkt[5] == 200
+        assert pkt[6] == 50
+
+    def test_invalid_r_raises(self) -> None:
+        with pytest.raises(ValueError):
+            clear_canvas(-1, 0, 0)
+
+    def test_invalid_g_raises(self) -> None:
+        with pytest.raises(ValueError):
+            clear_canvas(0, 256, 0)
+
+    def test_invalid_b_raises(self) -> None:
+        with pytest.raises(ValueError):
+            clear_canvas(0, 0, 999)
+
+
+class TestSetTimeExtended:
+    def test_weekday_monday(self) -> None:
+        pkt = set_time(datetime(2024, 1, 1, 0, 0, 0))
+        assert pkt[7] == 1
+
+    def test_weekday_sunday(self) -> None:
+        pkt = set_time(datetime(2024, 1, 7, 0, 0, 0))
+        assert pkt[7] == 7
+
+    def test_day_field(self) -> None:
+        pkt = set_time(datetime(2024, 3, 15, 0, 0, 0))
+        assert pkt[6] == 15
+
+    def test_minute_field(self) -> None:
+        pkt = set_time(datetime(2024, 1, 1, 12, 45, 30))
+        assert pkt[9] == 45
+
+    def test_second_field(self) -> None:
+        pkt = set_time(datetime(2024, 1, 1, 12, 45, 30))
+        assert pkt[10] == 30
+
+    def test_opcode(self) -> None:
+        pkt = set_time(datetime(2024, 1, 1))
+        assert struct.unpack_from("<H", pkt, 2)[0] == 0x8001
+
+    def test_default_datetime(self) -> None:
+        pkt = set_time()
+        assert len(pkt) == 11
+
+
+class TestShowClockFlags:
+    def test_no_date_no_24h(self) -> None:
+        pkt = show_clock(style=0, show_date=False, hour24=False)
+        flags = pkt[4]
+        assert not (flags & 0x80)
+        assert not (flags & 0x40)
+
+    def test_style_in_flags(self) -> None:
+        for style in range(8):
+            pkt = show_clock(style=style, show_date=False, hour24=False)
+            assert (pkt[4] & 0x0F) == style
+
+    def test_all_flags_combined(self) -> None:
+        pkt = show_clock(style=3, show_date=True, hour24=True)
+        flags = pkt[4]
+        assert (flags & 0x0F) == 3
+        assert flags & 0x80
+        assert flags & 0x40
+
+    def test_invalid_r_raises(self) -> None:
+        with pytest.raises(ValueError):
+            show_clock(r=-1)
+        with pytest.raises(ValueError):
+            show_clock(r=256)
+
+    def test_invalid_g_raises(self) -> None:
+        with pytest.raises(ValueError):
+            show_clock(g=-1)
+
+    def test_invalid_b_raises(self) -> None:
+        with pytest.raises(ValueError):
+            show_clock(b=256)

@@ -155,3 +155,48 @@ class TestPresets:
         cc = ColorCorrection.idm_calibrated()
         neutral = ColorCorrection.neutral()
         assert cc._r_lut[128] != neutral._r_lut[128]
+
+
+class TestBuildLut:
+    def test_clamps_at_255(self) -> None:
+        cc = ColorCorrection(gamma=1.0, r_gain=2.0)
+        assert cc._r_lut[255] == 255
+
+    def test_clamps_at_0(self) -> None:
+        cc = ColorCorrection(gamma=1.0, r_gain=0.0)
+        assert cc._r_lut[0] == 0
+        assert cc._r_lut[128] == 0
+
+    def test_high_gain_clamps_output(self) -> None:
+        cc = ColorCorrection(gamma=0.5, r_gain=3.0)
+        for v in cc._r_lut:
+            assert 0 <= v <= 255
+
+
+class TestApplyEdgeCases:
+    def test_rgb_input_converted(self) -> None:
+        cc = ColorCorrection.neutral()
+        img = Image.new("RGB", (4, 4), (200, 100, 50))
+        result = cc.apply(img)
+        assert result.mode == "RGBA"
+        r, g, b, a = result.getpixel((0, 0))
+        assert r == 200 and g == 100 and b == 50 and a == 255
+
+    def test_l_mode_input(self) -> None:
+        cc = ColorCorrection.neutral()
+        img = Image.new("L", (4, 4), 128)
+        result = cc.apply(img)
+        assert result.mode == "RGBA"
+
+    def test_1x1_image(self) -> None:
+        cc = ColorCorrection.neutral()
+        img = Image.new("RGBA", (1, 1), (255, 128, 0, 200))
+        result = cc.apply(img)
+        r, g, b, a = result.getpixel((0, 0))
+        assert r == 255 and g == 128 and b == 0 and a == 200
+
+    def test_large_image(self) -> None:
+        cc = ColorCorrection.neutral()
+        img = Image.new("RGBA", (100, 100), (50, 100, 150, 255))
+        result = cc.apply(img)
+        assert result.size == (100, 100)

@@ -341,3 +341,96 @@ class TestPipelineComposition:
         )
         gif = pipeline(p)
         assert gif[:6] == b"GIF89a"
+
+
+# ---------------------------------------------------------------------------
+# Extended pipeline tests
+# ---------------------------------------------------------------------------
+
+class TestMakeResizeStage:
+    def test_custom_dimensions(self) -> None:
+        from dmd.protocol.pipeline import make_resize_stage
+        stage = make_resize_stage(16, 16)
+        frames = _make_frames(1, size=(64, 64))
+        out = stage(frames)
+        assert out[0][0].size == (16, 16)
+
+    def test_default_32x32(self) -> None:
+        from dmd.protocol.pipeline import make_resize_stage
+        stage = make_resize_stage()
+        frames = _make_frames(1, size=(64, 64))
+        out = stage(frames)
+        assert out[0][0].size == (32, 32)
+
+
+class TestMakeEncodeGifStage:
+    def test_with_loops(self) -> None:
+        from dmd.protocol.pipeline import make_encode_gif_stage
+        stage = make_encode_gif_stage(loops=5)
+        frames = _make_frames(2, size=(32, 32))
+        gif = stage(frames)
+        assert gif[:6] == b"GIF89a"
+        assert b"NETSCAPE" in gif
+
+    def test_default_infinite_loops(self) -> None:
+        from dmd.protocol.pipeline import make_encode_gif_stage
+        stage = make_encode_gif_stage()
+        frames = _make_frames(2, size=(32, 32))
+        gif = stage(frames)
+        assert b"NETSCAPE" in gif
+
+
+class TestEncodeGifLoops:
+    def test_loops_nonzero(self) -> None:
+        frames = _make_frames(2, size=(32, 32))
+        gif = encode_gif(frames, loops=3)
+        assert gif[:6] == b"GIF89a"
+        assert b"NETSCAPE" in gif
+
+    def test_zero_duration_defaults_to_100(self) -> None:
+        frames = [(_solid(32, 32), 0)]
+        gif = encode_gif(frames)
+        decoded = Image.open(io.BytesIO(gif))
+        decoded.seek(0)
+        assert decoded.info.get("duration", 0) == 100
+
+
+class TestEncodePngModeConversion:
+    def test_rgb_frame_converted(self) -> None:
+        img = Image.new("RGB", (32, 32), (255, 0, 0))
+        frames = [(img, 0)]
+        png = encode_png(frames)
+        decoded = Image.open(io.BytesIO(png))
+        assert decoded.mode == "RGBA"
+
+
+class TestCenterCropSquare:
+    def test_wide_image(self) -> None:
+        from dmd.protocol.pipeline import _center_crop_square
+        img = Image.new("RGBA", (100, 50), (255, 0, 0, 255))
+        cropped = _center_crop_square(img)
+        assert cropped.size == (50, 50)
+
+    def test_tall_image(self) -> None:
+        from dmd.protocol.pipeline import _center_crop_square
+        img = Image.new("RGBA", (50, 100), (0, 255, 0, 255))
+        cropped = _center_crop_square(img)
+        assert cropped.size == (50, 50)
+
+    def test_square_unchanged(self) -> None:
+        from dmd.protocol.pipeline import _center_crop_square
+        img = Image.new("RGBA", (64, 64), (0, 0, 255, 255))
+        cropped = _center_crop_square(img)
+        assert cropped.size == (64, 64)
+
+
+class TestOverrideFpsEdgeCases:
+    def test_very_high_fps(self) -> None:
+        frames = _make_frames(1)
+        out = override_fps(1000.0)(frames)
+        assert out[0][1] == 1
+
+    def test_very_low_fps(self) -> None:
+        frames = _make_frames(1)
+        out = override_fps(0.5)(frames)
+        assert out[0][1] == 2000
